@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Audit-ops — Dashboard</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:        #0F1117;
+      --surface:   #1A1D27;
+      --surface2:  #22263A;
+      --border:    #2A2E45;
+      --accent:    #4F6EF7;
+      --accent2:   #6C8AFF;
+      --text:      #E8EAEF;
+      --muted:     #7B7F96;
+      --green:     #22C55E;
+      --red:       #EF4444;
+      --amber:     #F59E0B;
+      --blue:      #4F6EF7;
+      --radius:    10px;
+    }
+
+    body {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    /* ── SIDEBAR ── */
+    .sidebar {
+      position: fixed;
+      top: 0; left: 0;
+      width: 220px;
+      height: 100vh;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      padding: 24px 16px;
+      gap: 6px;
+      z-index: 100;
+    }
+
+    .logo-area {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 0 8px 24px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 10px;
+    }
+    .logo-area img {
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+      object-fit: contain;
+    }
+    .logo-placeholder {
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+      background: var(--accent);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      font-weight: 700;
+      color: #fff;
+      flex-shrink: 0;
+    }
+    .logo-text {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text);
+      line-height: 1.2;
+    }
+    .logo-text span {
+      display: block;
+      font-size: 10px;
+      font-weight: 400;
+      color: var(--muted);
+    }
+
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: var(--radius);
+      font-size: 13px;
+      color: var(--muted);
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+      text-decoration: none;
+    }
+    .nav-item:hover, .nav-item.active {
+      background: var(--surface2);
+      color: var(--text);
+    }
+    .nav-item .icon { font-size: 15px; width: 18px; text-align: center; }
+
+    .sidebar-bottom {
+      margin-top: auto;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+    }
+    .clock-small {
+      font-size: 11px;
+      color: var(--muted);
+      padding: 8px 12px;
+    }
+
+    /* ── MAIN CONTENT ── */
+    .main {
+      margin-left: 220px;
+      padding: 28px 32px;
+      min-height: 100vh;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 28px;
+    }
+    .topbar h1 {
+      font-size: 20px;
+      font-weight: 600;
+      color: var(--text);
+    }
+    .topbar p {
+      font-size: 13px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .refresh-btn {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: var(--radius);
+      padding: 8px 16px;
+      font-size: 13px;
+      cursor: pointer;
+      transition: border-color 0.15s;
+    }
+    .refresh-btn:hover { border-color: var(--accent); }
+
+    /* ── STAT CARDS ── */
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+      margin-bottom: 28px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      position: relative;
+      overflow: hidden;
+    }
+    .card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 3px;
+      border-radius: var(--radius) var(--radius) 0 0;
+    }
+    .card.blue::before  { background: var(--blue); }
+    .card.green::before { background: var(--green); }
+    .card.red::before   { background: var(--red); }
+    .card.amber::before { background: var(--amber); }
+
+    .card .label {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .card .value {
+      font-size: 32px;
+      font-weight: 700;
+      line-height: 1;
+    }
+    .card.blue .value  { color: var(--blue); }
+    .card.green .value { color: var(--green); }
+    .card.red .value   { color: var(--red); }
+    .card.amber .value { color: var(--amber); }
+
+    /* ── HEALTH PILLS ── */
+    .health-row {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 28px;
+    }
+    .svc {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-size: 12px;
+      color: var(--text);
+    }
+    .dot {
+      width: 7px; height: 7px;
+      border-radius: 50%;
+    }
+    .dot.ok  { background: var(--green); box-shadow: 0 0 6px var(--green); }
+    .dot.err { background: var(--red);   box-shadow: 0 0 6px var(--red); }
+
+    /* ── TABLES ── */
+    .table-wrap {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      margin-bottom: 28px;
+    }
+    .table-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+    }
+    .table-header h2 {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    th {
+      background: var(--surface2);
+      color: var(--muted);
+      padding: 10px 16px;
+      text-align: left;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    td {
+      padding: 12px 16px;
+      font-size: 13px;
+      border-bottom: 1px solid var(--border);
+      color: var(--text);
+    }
+    tr:last-child td { border-bottom: none; }
+    tbody tr:hover td { background: var(--surface2); }
+
+    /* ── BADGES ── */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+    .badge::before {
+      content: '';
+      width: 5px; height: 5px;
+      border-radius: 50%;
+    }
+    .badge.verified { background: rgba(34,197,94,0.12); color: var(--green); }
+    .badge.verified::before { background: var(--green); }
+    .badge.error    { background: rgba(239,68,68,0.12);  color: var(--red); }
+    .badge.error::before    { background: var(--red); }
+    .badge.pending  { background: rgba(245,158,11,0.12); color: var(--amber); }
+    .badge.pending::before  { background: var(--amber); }
+
+    /* ── RISK BAR ── */
+    .risk-wrap { display: flex; align-items: center; gap: 10px; }
+    .risk-bar {
+      flex: 1;
+      max-width: 100px;
+      height: 6px;
+      background: var(--surface2);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .risk-fill { height: 100%; border-radius: 999px; }
+    .risk-high   { background: var(--red); }
+    .risk-medium { background: var(--amber); }
+    .risk-pct { font-size: 12px; color: var(--muted); min-width: 32px; }
+
+    /* ── ACTION BUTTON ── */
+    .action-btn {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      border-radius: 6px;
+      padding: 4px 12px;
+      font-size: 11px;
+      cursor: pointer;
+      transition: border-color 0.15s, color 0.15s;
+    }
+    .action-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent2);
+    }
+
+    /* ── EMPTY STATE ── */
+    .empty {
+      text-align: center;
+      color: var(--muted);
+      padding: 32px;
+      font-size: 13px;
+    }
+  </style>
+</head>
+<body>
+
+<!-- ── SIDEBAR ── -->
+<aside class="sidebar">
+  <div class="logo-area">
+    <!-- Replace src with your logo path, e.g. src="assets/logo.png" -->
+    <!-- <img src="assets/logo.png" alt="Logo"> -->
+    <div class="logo-placeholder">A</div>
+    <div class="logo-text">
+      Audit-ops
+      <span>Booking Verification</span>
+    </div>
+  </div>
+
+  <a class="nav-item active" href="#">
+    <span class="icon">▦</span> Dashboard
+  </a>
+  <a class="nav-item" href="#">
+    <span class="icon">☰</span> Bookings
+  </a>
+  <a class="nav-item" href="#">
+    <span class="icon">⚠</span> Errors
+  </a>
+  <a class="nav-item" href="#">
+    <span class="icon">⚙</span> Settings
+  </a>
+
+  <div class="sidebar-bottom">
+    <div class="clock-small" id="clock"></div>
+  </div>
+</aside>
+
+<!-- ── MAIN ── -->
+<main class="main">
+
+  <div class="topbar">
+    <div>
+      <h1>Overview</h1>
+      <p>Real-time booking verification status</p>
+    </div>
+    <button class="refresh-btn" onclick="loadAll()">
+      ↻ Refresh
+    </button>
+  </div>
+
+  <!-- STAT CARDS -->
+  <div class="cards">
+    <div class="card blue">
+      <div class="label">Total Bookings</div>
+      <div class="value" id="total">—</div>
+    </div>
+    <div class="card green">
+      <div class="label">Verified</div>
+      <div class="value" id="verified">—</div>
+    </div>
+    <div class="card red">
+      <div class="label">Errors</div>
+      <div class="value" id="errors-count">—</div>
+    </div>
+    <div class="card amber">
+      <div class="label">Pending</div>
+      <div class="value" id="pending">—</div>
+    </div>
+  </div>
+
+  <!-- HEALTH -->
+  <div class="health-row" id="health">
+    <div class="svc"><div class="dot"></div> Connecting...</div>
+  </div>
+
+  <!-- BOOKINGS TABLE -->
+  <div class="table-wrap">
+    <div class="table-header">
+      <h2>Bookings</h2>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Guest</th>
+          <th>Room Type</th>
+          <th>Check-in</th>
+          <th>Check-out</th>
+          <th>Platform</th>
+          <th>Status</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody id="bookings-body">
+        <tr><td colspan="8" class="empty">Loading...</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ERRORS TABLE -->
+  <div class="table-wrap">
+    <div class="table-header">
+      <h2>Detected Errors</h2>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th>Booking ID</th>
+          <th>Error Type</th>
+          <th>Description</th>
+          <th>Risk Score</th>
+        </tr>
+      </thead>
+      <tbody id="errors-body">
+        <tr><td colspan="4" class="empty">Loading...</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+</main>
+
+<script>
+  const API = "/api";
+
+  // Clock
+  function tick() {
+    const now = new Date();
+    document.getElementById("clock").textContent =
+      now.toLocaleDateString("en-GB") + "  " + now.toLocaleTimeString("en-GB");
+  }
+  tick(); setInterval(tick, 1000);
+
+  // Health
+  async function loadHealth() {
+    try {
+      const r = await fetch(`${API}/health`);
+      const d = await r.json();
+      document.getElementById("health").innerHTML =
+        Object.entries(d.services).map(([k, v]) =>
+          `<div class="svc">
+            <div class="dot ${v === 'ok' ? 'ok' : 'err'}"></div>
+            <b>${k}</b>&nbsp;${v === 'ok' ? 'Connected' : 'Error'}
+          </div>`
+        ).join("");
+    } catch {
+      document.getElementById("health").innerHTML =
+        `<div class="svc"><div class="dot err"></div>API Unavailable</div>`;
+    }
+  }
+
+  // Bookings
+  async function loadBookings() {
+    try {
+      const r = await fetch(`${API}/bookings`);
+      const d = await r.json();
+      const rows = d.bookings || [];
+
+      document.getElementById("total").textContent         = rows.length;
+      document.getElementById("verified").textContent      = rows.filter(b => b[7] === "verified").length;
+      document.getElementById("errors-count").textContent  = rows.filter(b => b[7] === "error").length;
+      document.getElementById("pending").textContent       = rows.filter(b => b[7] === "pending").length;
+
+      document.getElementById("bookings-body").innerHTML = rows.length
+        ? rows.map(b => `
+          <tr>
+            <td style="color:var(--muted)">${b[0]}</td>
+            <td><b>${b[1]}</b></td>
+            <td>${b[2]}</td>
+            <td>${b[3]}</td>
+            <td>${b[4]}</td>
+            <td style="color:var(--muted)">${b[5]}</td>
+            <td><span class="badge ${b[7]}">${b[7]}</span></td>
+            <td>
+              <button class="action-btn" onclick="verify(${b[0]})">Verify</button>
+            </td>
+          </tr>`).join("")
+        : `<tr><td colspan="8" class="empty">No bookings found</td></tr>`;
+    } catch {
+      document.getElementById("bookings-body").innerHTML =
+        `<tr><td colspan="8" class="empty" style="color:var(--red)">Failed to connect to API</td></tr>`;
+    }
+  }
+
+  // Errors
+  async function loadErrors() {
+    try {
+      const r = await fetch(`${API}/bookings/errors`);
+      const d = await r.json();
+      const rows = d.errors || [];
+
+      document.getElementById("errors-body").innerHTML = rows.length
+        ? rows.map(e => {
+            const pct = Math.round((e[4] || 0) * 100);
+            const cls = pct >= 80 ? "risk-high" : "risk-medium";
+            return `<tr>
+              <td style="color:var(--muted)">#${e[1]}</td>
+              <td><span style="font-family:monospace;font-size:12px;color:var(--accent2)">${e[2]}</span></td>
+              <td style="color:var(--muted)">${e[3]}</td>
+              <td>
+                <div class="risk-wrap">
+                  <div class="risk-bar">
+                    <div class="risk-fill ${cls}" style="width:${pct}%"></div>
+                  </div>
+                  <span class="risk-pct">${pct}%</span>
+                </div>
+              </td>
+            </tr>`;
+          }).join("")
+        : `<tr><td colspan="4" class="empty">No errors detected</td></tr>`;
+    } catch {}
+  }
+
+  // Verify
+  async function verify(id) {
+    await fetch(`${API}/bookings/verify?booking_id=${id}`, { method: "POST" });
+    alert(`Booking #${id} sent to verification queue`);
+  }
+
+  function loadAll() {
+    loadHealth();
+    loadBookings();
+    loadErrors();
+  }
+
+  loadAll();
+  setInterval(loadHealth, 10000);
+</script>
+</body>
+</html>
